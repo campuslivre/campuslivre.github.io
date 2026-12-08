@@ -1,0 +1,1536 @@
+{
+  "functions": {
+    "multcompare": {
+      "summary": {
+        "en": "Compares all pairs of group means after an ANOVA and returns confidence intervals and p-values that account for the number of comparisons.",
+        "pt": "Compara todos os pares de médias de grupos após uma ANOVA e retorna intervalos de confiança e valores-p ajustados para o número de comparações."
+      },
+      "syntax": [
+        {
+          "code": "c = multcompare(stats)",
+          "en": "Compares the groups of an ANOVA `stats` structure with the default Tukey-Kramer method.",
+          "pt": "Compara os grupos de uma estrutura `stats` de ANOVA com o método padrão de Tukey-Kramer."
+        },
+        {
+          "code": "c = multcompare(stats, 'CType', ctype)",
+          "en": "Chooses the critical value type, for example `'bonferroni'`, `'scheffe'`, `'dunn-sidak'` or `'lsd'`.",
+          "pt": "Escolhe o tipo de valor crítico, por exemplo `'bonferroni'`, `'scheffe'`, `'dunn-sidak'` ou `'lsd'`."
+        },
+        {
+          "code": "c = multcompare(stats, 'Alpha', a, 'Display', 'off')",
+          "en": "Sets the significance level and turns the plot off.",
+          "pt": "Define o nível de significância e desliga o gráfico."
+        },
+        {
+          "code": "[c, m, h, gnames] = multcompare(___)",
+          "en": "Also returns the group means, the figure handle and the group names.",
+          "pt": "Retorna também as médias dos grupos, o identificador da figura e os nomes dos grupos."
+        }
+      ],
+      "inputs": [
+        {
+          "name": "stats",
+          "en": "Structure returned as the third output of `anova1`, `anova2`, `anovan`, `kruskalwallis` or `friedman`.",
+          "pt": "Estrutura retornada como terceira saída de `anova1`, `anova2`, `anovan`, `kruskalwallis` ou `friedman`."
+        },
+        {
+          "name": "'CType'",
+          "en": "Critical value type: `'tukey-kramer'` (default, also `'hsd'`), `'bonferroni'`, `'dunn-sidak'`, `'scheffe'`, `'lsd'` or `'dunnett'`.",
+          "pt": "Tipo de valor crítico: `'tukey-kramer'` (padrão, também `'hsd'`), `'bonferroni'`, `'dunn-sidak'`, `'scheffe'`, `'lsd'` ou `'dunnett'`."
+        },
+        {
+          "name": "'Alpha'",
+          "en": "Significance level of the intervals. Default 0.05.",
+          "pt": "Nível de significância dos intervalos. O padrão é 0.05."
+        },
+        {
+          "name": "'Display'",
+          "en": "`'on'` (default) draws the comparison plot, `'off'` skips it.",
+          "pt": "`'on'` (padrão) desenha o gráfico de comparação, `'off'` não desenha."
+        },
+        {
+          "name": "'Dimension'",
+          "en": "For `anovan` results, the factor or factors whose levels are compared, for example `1` or `[1 2]`.",
+          "pt": "Para resultados de `anovan`, o fator ou fatores cujos níveis são comparados, por exemplo `1` ou `[1 2]`."
+        }
+      ],
+      "outputs": [
+        {
+          "name": "c",
+          "en": "Matrix with one row per pair of groups. Columns: the two group indices, the lower limit, the estimated difference and the upper limit of the confidence interval, and the p-value.",
+          "pt": "Matriz com uma linha por par de grupos. Colunas: os índices dos dois grupos, o limite inferior, a diferença estimada e o limite superior do intervalo de confiança, e o valor-p."
+        },
+        {
+          "name": "m",
+          "en": "Matrix with one row per group: the estimated mean and its standard error.",
+          "pt": "Matriz com uma linha por grupo: a média estimada e seu erro padrão."
+        },
+        {
+          "name": "h",
+          "en": "Handle of the figure, when one is drawn.",
+          "pt": "Identificador da figura, quando uma é desenhada."
+        },
+        {
+          "name": "gnames",
+          "en": "Cell array with the group names.",
+          "pt": "Vetor de células com os nomes dos grupos."
+        }
+      ],
+      "description": {
+        "en": "An ANOVA tells you that some group means differ but not which ones. `multcompare` takes the `stats` structure from the ANOVA and tests every pair of groups. Because many pairs are tested at once, the intervals are widened by the chosen critical value so that the chance of any false difference stays near `Alpha`.\n\nRead each row of `c` as a comparison of group `c(i,1)` against group `c(i,2)`. If the interval in columns 3 and 5 does not contain zero (equivalently, the p-value in column 6 is below `Alpha`), the two means differ. `'lsd'` does not adjust for multiplicity, so it is the most liberal choice.",
+        "pt": "Uma ANOVA indica que algumas médias de grupos diferem, mas não quais. `multcompare` recebe a estrutura `stats` da ANOVA e testa todos os pares de grupos. Como muitos pares são testados ao mesmo tempo, os intervalos são alargados pelo valor crítico escolhido, de modo que a chance de qualquer falsa diferença fique perto de `Alpha`.\n\nLeia cada linha de `c` como a comparação do grupo `c(i,1)` com o grupo `c(i,2)`. Se o intervalo das colunas 3 e 5 não contém zero (o que equivale a um valor-p da coluna 6 abaixo de `Alpha`), as duas médias diferem. `'lsd'` não corrige para comparações múltiplas, por isso é a escolha mais liberal."
+      },
+      "examples": [
+        {
+          "title": {
+            "en": "Tukey-Kramer comparison of three groups",
+            "pt": "Comparação de Tukey-Kramer entre três grupos"
+          },
+          "code": "y = [4.1 5.0 4.6 6.2 6.8 7.1 5.9 6.4 6.0 8.0 8.4 7.7]';\ng = [1 1 1 1 2 2 2 2 3 3 3 3]';\n[~, ~, st] = anova1(y, g, 'off');\nc = multcompare(st, 'Display', 'off');\ndisp(round(c * 1000) / 1000)",
+          "silent": false
+        },
+        {
+          "title": {
+            "en": "Bonferroni intervals at 90% confidence, with group means",
+            "pt": "Intervalos de Bonferroni com 90% de confiança, com as médias dos grupos"
+          },
+          "code": "y = [4.1 5.0 4.6 6.2 6.8 7.1 5.9 6.4 6.0 8.0 8.4 7.7]';\ng = [1 1 1 1 2 2 2 2 3 3 3 3]';\n[~, ~, st] = anova1(y, g, 'off');\n[c, m] = multcompare(st, 'Display', 'off', 'CType', 'bonferroni', 'Alpha', 0.1);\ndisp(round(c * 1000) / 1000)\ndisp(round(m * 1000) / 1000)",
+          "silent": false
+        }
+      ],
+      "see": [
+        "anova1",
+        "anovan",
+        "kruskalwallis",
+        "friedman",
+        "ttest2"
+      ],
+      "notes": {
+        "en": "`'CType','dunnett'` works only when there are two groups; with three or more groups it raises an error because it needs the multivariate t distribution, which is not implemented.",
+        "pt": "`'CType','dunnett'` funciona apenas com dois grupos; com três ou mais grupos gera um erro, porque precisa da distribuição t multivariada, que não está implementada."
+      }
+    },
+    "anovan": {
+      "summary": {
+        "en": "N-way analysis of variance: tests the effect of several grouping factors, and optionally their interactions or continuous covariates, on one response.",
+        "pt": "Análise de variância com vários fatores: testa o efeito de vários fatores de agrupamento, e opcionalmente suas interações ou covariáveis contínuas, sobre uma resposta."
+      },
+      "syntax": [
+        {
+          "code": "p = anovan(y, group)",
+          "en": "One p-value per factor for a main-effects model; `group` is a cell array with one grouping vector per factor.",
+          "pt": "Um valor-p por fator em um modelo só de efeitos principais; `group` é um vetor de células com um vetor de grupos por fator."
+        },
+        {
+          "code": "p = anovan(y, group, 'model', m)",
+          "en": "Chooses the terms: `'linear'`, `'interaction'`, `'full'`, a number for the highest interaction order, or a terms matrix.",
+          "pt": "Escolhe os termos: `'linear'`, `'interaction'`, `'full'`, um número para a maior ordem de interação, ou uma matriz de termos."
+        },
+        {
+          "code": "p = anovan(y, group, 'continuous', k, 'varnames', names)",
+          "en": "Treats the listed factors as continuous covariates and names the factors.",
+          "pt": "Trata os fatores listados como covariáveis contínuas e dá nomes aos fatores."
+        },
+        {
+          "code": "[p, tbl, stats, terms] = anovan(___, 'display', 'off')",
+          "en": "Also returns the ANOVA table, a `stats` structure for `multcompare` and the terms matrix.",
+          "pt": "Retorna também a tabela ANOVA, uma estrutura `stats` para `multcompare` e a matriz de termos."
+        }
+      ],
+      "inputs": [
+        {
+          "name": "y",
+          "en": "Response vector with `N` observations. `NaN` values are ignored.",
+          "pt": "Vetor de resposta com `N` observações. Valores `NaN` são ignorados."
+        },
+        {
+          "name": "group",
+          "en": "Cell array with one grouping variable per factor, each of length `N` (numeric, logical, character or cell array of names).",
+          "pt": "Vetor de células com uma variável de agrupamento por fator, cada uma de comprimento `N` (numérica, lógica, caracteres ou vetor de células com nomes)."
+        },
+        {
+          "name": "'model'",
+          "en": "Terms to fit. Default `'linear'` (main effects only).",
+          "pt": "Termos a ajustar. O padrão é `'linear'` (apenas efeitos principais)."
+        },
+        {
+          "name": "'continuous'",
+          "en": "Indices of the factors that are continuous covariates instead of categories.",
+          "pt": "Índices dos fatores que são covariáveis contínuas em vez de categorias."
+        },
+        {
+          "name": "'varnames'",
+          "en": "Cell array of factor names used in the table. Default `X1`, `X2`, and so on.",
+          "pt": "Vetor de células com os nomes dos fatores usados na tabela. O padrão é `X1`, `X2` e assim por diante."
+        },
+        {
+          "name": "'display'",
+          "en": "`'on'` (default) shows the ANOVA table, `'off'` does not.",
+          "pt": "`'on'` (padrão) mostra a tabela ANOVA, `'off'` não mostra."
+        }
+      ],
+      "outputs": [
+        {
+          "name": "p",
+          "en": "Vector of p-values, one per model term.",
+          "pt": "Vetor de valores-p, um por termo do modelo."
+        },
+        {
+          "name": "tbl",
+          "en": "Cell array with the ANOVA table: sources, sums of squares, degrees of freedom, mean squares, F statistics and p-values, plus the Error and Total rows.",
+          "pt": "Vetor de células com a tabela ANOVA: fontes, somas de quadrados, graus de liberdade, quadrados médios, estatísticas F e valores-p, além das linhas Error e Total."
+        },
+        {
+          "name": "stats",
+          "en": "Structure with the fit (coefficients, residual degrees of freedom, mean squared error and so on), accepted by `multcompare`.",
+          "pt": "Estrutura com o ajuste (coeficientes, graus de liberdade residuais, erro quadrático médio etc.), aceita por `multcompare`."
+        },
+        {
+          "name": "terms",
+          "en": "Matrix that says which factors enter each term.",
+          "pt": "Matriz que indica quais fatores entram em cada termo."
+        }
+      ],
+      "description": {
+        "en": "`anovan` generalizes one-way ANOVA to several factors. Each factor splits the observations into groups, and each p-value tests whether the group means of that term differ after accounting for the other terms. Unbalanced data (different group sizes) is allowed.\n\nAdd interactions with `'model','interaction'` when the effect of one factor may depend on another. A small p-value for an interaction term means the factors do not act independently. Pass the `stats` output to `multcompare` to see which levels differ.",
+        "pt": "`anovan` generaliza a ANOVA de um fator para vários fatores. Cada fator divide as observações em grupos, e cada valor-p testa se as médias dos grupos daquele termo diferem depois de considerar os demais termos. Dados desbalanceados (grupos de tamanhos diferentes) são aceitos.\n\nAcrescente interações com `'model','interaction'` quando o efeito de um fator pode depender de outro. Um valor-p pequeno em um termo de interação indica que os fatores não atuam de forma independente. Passe a saída `stats` para `multcompare` para ver quais níveis diferem."
+      },
+      "examples": [
+        {
+          "title": {
+            "en": "Two factors with an interaction",
+            "pt": "Dois fatores com interação"
+          },
+          "code": "y = [23.4 25.1 21.2 30.5 33.1 29.9 26.2 28.7 24.4 35.3 38.2 36.1]';\na = [1 1 1 2 2 2 1 1 1 2 2 2]';\nb = [1 1 1 1 1 1 2 2 2 2 2 2]';\n[p, tbl] = anovan(y, {a, b}, 'model', 'interaction', 'varnames', {'A', 'B'}, 'display', 'off');\ndisp(tbl(:, 1)')\ndisp(round(p' * 10000) / 10000)",
+          "silent": false
+        },
+        {
+          "title": {
+            "en": "A factor and a continuous covariate",
+            "pt": "Um fator e uma covariável contínua"
+          },
+          "code": "y = [23 25 21 30 33 29 26 28 24 35 38 36]';\na = [1 1 1 2 2 2 1 1 1 2 2 2]';\nx = (1:12)';\np = anovan(y, {a, x}, 'continuous', 2, 'display', 'off');\ndisp(round(p' * 10000) / 10000)",
+          "silent": false
+        }
+      ],
+      "see": [
+        "anova1",
+        "anova2",
+        "multcompare",
+        "kruskalwallis",
+        "fitlm"
+      ],
+      "notes": {
+        "en": "The `'random'` and `'nested'` options are not implemented and raise an error. For a rank-deficient design the coefficients of the empty cells in `stats.coeffs` are a different valid solution, while the sums of squares, tables and p-values agree. With single precision input the p-values differ at about 1e-7.",
+        "pt": "As opções `'random'` e `'nested'` não estão implementadas e geram um erro. Em um delineamento com posto deficiente, os coeficientes das células vazias em `stats.coeffs` são outra solução válida, enquanto as somas de quadrados, as tabelas e os valores-p coincidem. Com entrada em precisão simples os valores-p diferem em cerca de 1e-7."
+      }
+    },
+    "adtest": {
+      "summary": {
+        "en": "Anderson-Darling test of the hypothesis that a sample comes from a normal distribution, or from another named family such as exponential or extreme value.",
+        "pt": "Teste de Anderson-Darling da hipótese de que uma amostra vem de uma distribuição normal, ou de outra família como exponencial ou de valor extremo."
+      },
+      "syntax": [
+        {
+          "code": "h = adtest(x)",
+          "en": "Tests normality at the 5% level; `h` is 1 when the hypothesis is rejected.",
+          "pt": "Testa a normalidade ao nível de 5%; `h` vale 1 quando a hipótese é rejeitada."
+        },
+        {
+          "code": "[h, p, adstat, cv] = adtest(x)",
+          "en": "Also returns the p-value, the test statistic and the critical value.",
+          "pt": "Retorna também o valor-p, a estatística do teste e o valor crítico."
+        },
+        {
+          "code": "[h, p] = adtest(x, 'Distribution', d, 'Alpha', a)",
+          "en": "Tests another family and a different significance level.",
+          "pt": "Testa outra família e outro nível de significância."
+        }
+      ],
+      "inputs": [
+        {
+          "name": "x",
+          "en": "Sample vector. `NaN` values are ignored.",
+          "pt": "Vetor da amostra. Valores `NaN` são ignorados."
+        },
+        {
+          "name": "'Distribution'",
+          "en": "Family to test: `'norm'` (default), `'exp'`, `'ev'`, `'logn'` or `'weibull'`.",
+          "pt": "Família a testar: `'norm'` (padrão), `'exp'`, `'ev'`, `'logn'` ou `'weibull'`."
+        },
+        {
+          "name": "'Alpha'",
+          "en": "Significance level. Default 0.05.",
+          "pt": "Nível de significância. O padrão é 0.05."
+        }
+      ],
+      "outputs": [
+        {
+          "name": "h",
+          "en": "1 if the hypothesis that `x` follows the family is rejected at level `Alpha`, 0 otherwise.",
+          "pt": "1 se a hipótese de que `x` segue a família é rejeitada ao nível `Alpha`, 0 caso contrário."
+        },
+        {
+          "name": "p",
+          "en": "p-value of the test. Small values argue against the hypothesis.",
+          "pt": "Valor-p do teste. Valores pequenos são evidência contra a hipótese."
+        },
+        {
+          "name": "adstat",
+          "en": "Anderson-Darling statistic; larger means a worse fit.",
+          "pt": "Estatística de Anderson-Darling; quanto maior, pior o ajuste."
+        },
+        {
+          "name": "cv",
+          "en": "Critical value for level `Alpha`.",
+          "pt": "Valor crítico para o nível `Alpha`."
+        }
+      ],
+      "description": {
+        "en": "The Anderson-Darling statistic measures how far the empirical distribution of the sample is from the fitted family, giving extra weight to the tails. The parameters of the family are estimated from `x`.\n\nThe p-value is interpolated from a table, so it is limited to the range 0.0005 to 0.99; a warning is issued when the true value would fall outside it. Use it as a check before methods that assume normality.",
+        "pt": "A estatística de Anderson-Darling mede o quanto a distribuição empírica da amostra se afasta da família ajustada, dando peso extra às caudas. Os parâmetros da família são estimados a partir de `x`.\n\nO valor-p é interpolado de uma tabela, então fica limitado ao intervalo de 0.0005 a 0.99; um aviso é emitido quando o valor verdadeiro cairia fora dele. Use o teste como verificação antes de métodos que supõem normalidade."
+      },
+      "examples": [
+        {
+          "title": {
+            "en": "A sample shaped like a normal and a skewed one",
+            "pt": "Uma amostra com forma normal e uma assimétrica"
+          },
+          "code": "x = norminv(((1:30)' - 0.5) / 30);\n[h, p, ad] = adtest(x);\nfprintf('normal-like: h=%d  stat=%.4f\\n', h, ad);\n[h, p, ad] = adtest(exp(1.5 * x));\nfprintf('skewed: h=%d  stat=%.4f\\n', h, ad);",
+          "silent": false
+        },
+        {
+          "title": {
+            "en": "Testing an exponential model",
+            "pt": "Testando um modelo exponencial"
+          },
+          "code": "x = exp(1.5 * norminv(((1:30)' - 0.5) / 30));\n[h, p] = adtest(x, 'Distribution', 'exp');\nfprintf('h=%d  p=%.4f\\n', h, p);",
+          "silent": false
+        }
+      ],
+      "see": [
+        "lillietest",
+        "jbtest",
+        "kstest",
+        "chi2gof",
+        "normplot"
+      ],
+      "notes": {
+        "en": "The `'MCTol'` option (Monte Carlo p-value) is not implemented and raises an error. With single precision data the statistic is computed in double, so the p-value differs from MATLAB at about 1e-5.",
+        "pt": "A opção `'MCTol'` (valor-p por Monte Carlo) não está implementada e gera um erro. Com dados em precisão simples a estatística é calculada em precisão dupla, então o valor-p difere do MATLAB em cerca de 1e-5."
+      }
+    },
+    "hougen": {
+      "summary": {
+        "en": "Hougen-Watson reaction rate model, a standard nonlinear regression example with five parameters and three reactant pressures.",
+        "pt": "Modelo de taxa de reação de Hougen-Watson, um exemplo clássico de regressão não linear com cinco parâmetros e três pressões de reagentes."
+      },
+      "syntax": [
+        {
+          "code": "yhat = hougen(beta, x)",
+          "en": "Evaluates the model at the rows of `x` with the parameter vector `beta`.",
+          "pt": "Avalia o modelo nas linhas de `x` com o vetor de parâmetros `beta`."
+        }
+      ],
+      "inputs": [
+        {
+          "name": "beta",
+          "en": "Vector with the five parameters `beta(1)` to `beta(5)`.",
+          "pt": "Vetor com os cinco parâmetros `beta(1)` a `beta(5)`."
+        },
+        {
+          "name": "x",
+          "en": "`n`-by-3 matrix: each row has the three partial pressures `x1`, `x2`, `x3`.",
+          "pt": "Matriz `n` por 3: cada linha tem as três pressões parciais `x1`, `x2`, `x3`."
+        }
+      ],
+      "outputs": [
+        {
+          "name": "yhat",
+          "en": "Column vector with the `n` predicted reaction rates.",
+          "pt": "Vetor coluna com as `n` taxas de reação previstas."
+        }
+      ],
+      "description": {
+        "en": "The model is `yhat = (beta(1)*x2 - x3/beta(5)) / (1 + beta(2)*x1 + beta(3)*x2 + beta(4)*x3)`. It is nonlinear in the parameters, so it is the usual test case for `nlinfit`.\n\nBecause its signature is `f(beta, x)`, you can pass `@hougen` directly as the model function of `nlinfit`.",
+        "pt": "O modelo é `yhat = (beta(1)*x2 - x3/beta(5)) / (1 + beta(2)*x1 + beta(3)*x2 + beta(4)*x3)`. Ele é não linear nos parâmetros, por isso é o caso de teste usual para `nlinfit`.\n\nComo sua assinatura é `f(beta, x)`, você pode passar `@hougen` diretamente como função do modelo em `nlinfit`."
+      },
+      "examples": [
+        {
+          "title": {
+            "en": "Rates for three pressure settings",
+            "pt": "Taxas para três combinações de pressão"
+          },
+          "code": "beta = [1.25 0.06 0.04 0.11 1.2];\nx = [470 300 10; 285 80 10; 100 190 10];\nyhat = hougen(beta, x);\nfprintf('%.4f\\n', yhat);",
+          "silent": false
+        }
+      ],
+      "see": [
+        "nlinfit",
+        "nlparci",
+        "nlpredci",
+        "lsqcurvefit"
+      ]
+    },
+    "ecdfhist": {
+      "summary": {
+        "en": "Turns the output of `ecdf` into a histogram-like density estimate: bar heights that integrate to 1, and the bin centers.",
+        "pt": "Transforma a saída de `ecdf` em uma estimativa de densidade tipo histograma: alturas das barras com integral 1 e os centros dos intervalos."
+      },
+      "syntax": [
+        {
+          "code": "[n, c] = ecdfhist(f, x)",
+          "en": "Uses 10 equal-width bins.",
+          "pt": "Usa 10 intervalos de mesma largura."
+        },
+        {
+          "code": "[n, c] = ecdfhist(f, x, m)",
+          "en": "Uses `m` equal-width bins.",
+          "pt": "Usa `m` intervalos de mesma largura."
+        },
+        {
+          "code": "[n, c] = ecdfhist(f, x, centers)",
+          "en": "Uses bins around the given centers.",
+          "pt": "Usa intervalos em torno dos centros dados."
+        },
+        {
+          "code": "[n, c] = ecdfhist(f, x, 'edges', e)",
+          "en": "Uses the given bin edges (also `'nbins'` and `'ctrs'`).",
+          "pt": "Usa as bordas dadas (também `'nbins'` e `'ctrs'`)."
+        }
+      ],
+      "inputs": [
+        {
+          "name": "f",
+          "en": "Values of the empirical cumulative distribution, the first output of `ecdf`.",
+          "pt": "Valores da distribuição acumulada empírica, a primeira saída de `ecdf`."
+        },
+        {
+          "name": "x",
+          "en": "Points at which `f` is evaluated, the second output of `ecdf`.",
+          "pt": "Pontos em que `f` é avaliada, a segunda saída de `ecdf`."
+        },
+        {
+          "name": "m",
+          "en": "Number of bins. Default 10.",
+          "pt": "Número de intervalos. O padrão é 10."
+        },
+        {
+          "name": "'edges'",
+          "en": "Vector of bin edges, increasing.",
+          "pt": "Vetor de bordas dos intervalos, crescente."
+        }
+      ],
+      "outputs": [
+        {
+          "name": "n",
+          "en": "Row vector of bin heights. Multiplied by the bin widths, they sum to 1.",
+          "pt": "Vetor linha com as alturas dos intervalos. Multiplicadas pelas larguras dos intervalos, somam 1."
+        },
+        {
+          "name": "c",
+          "en": "Row vector of bin centers.",
+          "pt": "Vetor linha com os centros dos intervalos."
+        }
+      ],
+      "description": {
+        "en": "A histogram of the raw data depends on the counts; `ecdfhist` builds the same kind of picture from the empirical cumulative distribution, which also works when the data are censored (as in `ecdf` with censoring). The height of each bar is the increase of `f` across the bin divided by the bin width.\n\nPlot the result with `bar(c, n)`. With equal widths, `sum(n) * (c(2) - c(1))` equals 1 when the bins cover all the data.",
+        "pt": "Um histograma dos dados brutos depende das contagens; `ecdfhist` constrói o mesmo tipo de gráfico a partir da distribuição acumulada empírica, o que também funciona com dados censurados (como em `ecdf` com censura). A altura de cada barra é o aumento de `f` ao longo do intervalo dividido pela largura do intervalo.\n\nFaça o gráfico do resultado com `bar(c, n)`. Com larguras iguais, `sum(n) * (c(2) - c(1))` vale 1 quando os intervalos cobrem todos os dados."
+      },
+      "examples": [
+        {
+          "title": {
+            "en": "Density bars from an empirical CDF",
+            "pt": "Barras de densidade a partir de uma CDF empírica"
+          },
+          "code": "data = [1.2 2.3 2.9 3.1 3.4 3.8 4.0 4.4 4.9 5.5 6.1 7.8]';\n[f, x] = ecdf(data);\n[n, c] = ecdfhist(f, x, 4);\ndisp(round(c * 1000) / 1000)\ndisp(round(n * 1000) / 1000)\nfprintf('%.4f\\n', sum(n) * (c(2) - c(1)));",
+          "silent": false
+        },
+        {
+          "title": {
+            "en": "Explicit bin edges",
+            "pt": "Bordas dos intervalos definidas"
+          },
+          "code": "data = [1.2 2.3 2.9 3.1 3.4 3.8 4.0 4.4 4.9 5.5 6.1 7.8]';\n[f, x] = ecdf(data);\n[n, c] = ecdfhist(f, x, 'edges', [0 2 4 6 8]);\ndisp(c)\ndisp(round(n * 1000) / 1000)",
+          "silent": false
+        }
+      ],
+      "see": [
+        "ecdf",
+        "histogram",
+        "ksdensity",
+        "cdfplot"
+      ]
+    },
+    "testcholdout": {
+      "summary": {
+        "en": "Compares the accuracy of two classifiers on the same test set with the McNemar test, using only the cases where they disagree.",
+        "pt": "Compara a acurácia de dois classificadores no mesmo conjunto de teste com o teste de McNemar, usando apenas os casos em que eles discordam."
+      },
+      "syntax": [
+        {
+          "code": "h = testcholdout(yhat1, yhat2, y)",
+          "en": "Tests, at the 5% level, whether the two classifiers have the same error rate.",
+          "pt": "Testa, ao nível de 5%, se os dois classificadores têm a mesma taxa de erro."
+        },
+        {
+          "code": "[h, p, e1, e2] = testcholdout(yhat1, yhat2, y)",
+          "en": "Also returns the p-value and the two misclassification rates.",
+          "pt": "Retorna também o valor-p e as duas taxas de erro de classificação."
+        },
+        {
+          "code": "[___] = testcholdout(yhat1, yhat2, y, 'Test', t, 'Alternative', alt)",
+          "en": "Chooses the test (`'asymptotic'`, `'exact'`, `'midp'`) and the alternative (`'unequal'`, `'less'`, `'greater'`).",
+          "pt": "Escolhe o teste (`'asymptotic'`, `'exact'`, `'midp'`) e a alternativa (`'unequal'`, `'less'`, `'greater'`)."
+        }
+      ],
+      "inputs": [
+        {
+          "name": "yhat1",
+          "en": "Predicted labels of the first classifier, one per observation.",
+          "pt": "Rótulos previstos pelo primeiro classificador, um por observação."
+        },
+        {
+          "name": "yhat2",
+          "en": "Predicted labels of the second classifier, same length.",
+          "pt": "Rótulos previstos pelo segundo classificador, mesmo comprimento."
+        },
+        {
+          "name": "y",
+          "en": "True labels, same length.",
+          "pt": "Rótulos verdadeiros, mesmo comprimento."
+        },
+        {
+          "name": "'Alpha'",
+          "en": "Significance level. Default 0.05.",
+          "pt": "Nível de significância. O padrão é 0.05."
+        }
+      ],
+      "outputs": [
+        {
+          "name": "h",
+          "en": "1 if the hypothesis of equal accuracy is rejected, 0 otherwise.",
+          "pt": "1 se a hipótese de mesma acurácia é rejeitada, 0 caso contrário."
+        },
+        {
+          "name": "p",
+          "en": "p-value of the test.",
+          "pt": "Valor-p do teste."
+        },
+        {
+          "name": "e1",
+          "en": "Misclassification rate of the first classifier.",
+          "pt": "Taxa de erro de classificação do primeiro classificador."
+        },
+        {
+          "name": "e2",
+          "en": "Misclassification rate of the second classifier.",
+          "pt": "Taxa de erro de classificação do segundo classificador."
+        }
+      ],
+      "description": {
+        "en": "The McNemar test looks only at the observations where exactly one classifier is right. If both classifiers are equally accurate, the two kinds of disagreement should be about equally frequent, and the test checks that.\n\nThe `'asymptotic'` version uses a chi-square approximation; `'exact'` uses the binomial distribution and is safer for few disagreements; `'midp'` is a less conservative variant of the exact test.",
+        "pt": "O teste de McNemar considera apenas as observações em que exatamente um dos classificadores acerta. Se os dois têm a mesma acurácia, os dois tipos de discordância devem ser igualmente frequentes, e o teste verifica isso.\n\nA versão `'asymptotic'` usa uma aproximação qui-quadrado; `'exact'` usa a distribuição binomial e é mais segura com poucas discordâncias; `'midp'` é uma variante menos conservadora do teste exato."
+      },
+      "examples": [
+        {
+          "title": {
+            "en": "Two classifiers on 20 test labels",
+            "pt": "Dois classificadores em 20 rótulos de teste"
+          },
+          "code": "y  = [1 1 1 1 1 0 0 0 1 1 0 1 1 0 0 0 1 1 1 1]';\nc1 = [1 1 0 1 1 0 0 0 1 1 0 1 1 0 0 0 1 1 1 1]';\nc2 = [1 0 0 0 1 1 0 1 0 1 0 0 1 1 1 0 0 1 0 1]';\n[h, p, e1, e2] = testcholdout(c1, c2, y);\nfprintf('h=%d  p=%.4f  e1=%.2f  e2=%.2f\\n', h, p, e1, e2);\n[h, p] = testcholdout(c1, c2, y, 'Test', 'exact');\nfprintf('exact: h=%d  p=%.4f\\n', h, p);",
+          "silent": false
+        }
+      ],
+      "see": [
+        "mcnemar",
+        "confusionmat",
+        "crossval",
+        "ttest",
+        "signtest"
+      ]
+    },
+    "invpred": {
+      "summary": {
+        "en": "Inverse prediction in simple linear regression: finds the x that gives a target y and a confidence interval for it.",
+        "pt": "Predição inversa na regressão linear simples: encontra o x que produz um y alvo e um intervalo de confiança para ele."
+      },
+      "syntax": [
+        {
+          "code": "x0 = invpred(x, y, y0)",
+          "en": "Estimates the `x` values at which the fitted line reaches `y0`.",
+          "pt": "Estima os valores de `x` em que a reta ajustada atinge `y0`."
+        },
+        {
+          "code": "[x0, dxlo, dxup] = invpred(x, y, y0)",
+          "en": "Also returns the distances from `x0` to the lower and upper limits of the interval.",
+          "pt": "Retorna também as distâncias de `x0` aos limites inferior e superior do intervalo."
+        },
+        {
+          "code": "[___] = invpred(x, y, y0, 'Alpha', a, 'PredOpt', opt)",
+          "en": "Sets the confidence level and the kind of prediction: `'observation'` (default) or `'curve'`.",
+          "pt": "Define o nível de confiança e o tipo de predição: `'observation'` (padrão) ou `'curve'`."
+        }
+      ],
+      "inputs": [
+        {
+          "name": "x",
+          "en": "Vector of predictor values. Pairs with a `NaN` are dropped.",
+          "pt": "Vetor com os valores do preditor. Pares com `NaN` são descartados."
+        },
+        {
+          "name": "y",
+          "en": "Vector of responses, same length as `x`.",
+          "pt": "Vetor de respostas, mesmo comprimento de `x`."
+        },
+        {
+          "name": "y0",
+          "en": "Target response values, as a scalar or an array.",
+          "pt": "Valores alvo da resposta, como escalar ou matriz."
+        },
+        {
+          "name": "'Alpha'",
+          "en": "Significance level; the interval has confidence `1 - Alpha`. Default 0.05.",
+          "pt": "Nível de significância; o intervalo tem confiança `1 - Alpha`. O padrão é 0.05."
+        },
+        {
+          "name": "'PredOpt'",
+          "en": "`'observation'` (default) for a new observation, `'curve'` for the mean response.",
+          "pt": "`'observation'` (padrão) para uma nova observação, `'curve'` para a resposta média."
+        }
+      ],
+      "outputs": [
+        {
+          "name": "x0",
+          "en": "Estimated `x` for each `y0`, same size as `y0`.",
+          "pt": "`x` estimado para cada `y0`, com o mesmo tamanho de `y0`."
+        },
+        {
+          "name": "dxlo",
+          "en": "Distance below `x0` to the lower limit, so the interval starts at `x0 - dxlo`.",
+          "pt": "Distância abaixo de `x0` até o limite inferior, de modo que o intervalo começa em `x0 - dxlo`."
+        },
+        {
+          "name": "dxup",
+          "en": "Distance above `x0` to the upper limit, so the interval ends at `x0 + dxup`.",
+          "pt": "Distância acima de `x0` até o limite superior, de modo que o intervalo termina em `x0 + dxup`."
+        }
+      ],
+      "description": {
+        "en": "This is the calibration problem: you fit `y` against `x` with a straight line, then ask which `x` would have produced a measured `y0`. The point estimate just inverts the line. The interval accounts for the uncertainty of both the line and the new response.\n\nIf the slope is not clearly different from zero, the interval can be unbounded and the distances are then infinite.",
+        "pt": "Este é o problema de calibração: você ajusta `y` contra `x` com uma reta e pergunta qual `x` teria produzido um `y0` medido. A estimativa pontual apenas inverte a reta. O intervalo considera a incerteza tanto da reta quanto da nova resposta.\n\nSe a inclinação não for claramente diferente de zero, o intervalo pode ser ilimitado e as distâncias, infinitas."
+      },
+      "examples": [
+        {
+          "title": {
+            "en": "Which x gives y = 10?",
+            "pt": "Qual x dá y = 10?"
+          },
+          "code": "x = (1:10)';\ny = 2 * x + 0.7 * sin(2 * x);\n[x0, dl, du] = invpred(x, y, 10);\nfprintf('x0=%.4f  from %.4f to %.4f\\n', x0, x0 - dl, x0 + du);",
+          "silent": false
+        },
+        {
+          "title": {
+            "en": "Several targets and a 90% interval for the mean response",
+            "pt": "Vários alvos e intervalo de 90% para a resposta média"
+          },
+          "code": "x = (1:10)';\ny = 2 * x + 0.7 * sin(2 * x);\n[x0, dl, du] = invpred(x, y, [5 10 15], 'Alpha', 0.1, 'PredOpt', 'curve');\ndisp(round([x0; x0 - dl; x0 + du] * 1000) / 1000)",
+          "silent": false
+        }
+      ],
+      "see": [
+        "polyfit",
+        "polyconf",
+        "regress",
+        "fitlm"
+      ],
+      "notes": {
+        "en": "With a constant response, MATLAB takes the slope from a QR fit whose rounding noise is not exactly zero, so the inverted values differ from MatLivre's.",
+        "pt": "Com uma resposta constante, o MATLAB obtém a inclinação de um ajuste QR cujo ruído de arredondamento não é exatamente zero, então os valores invertidos diferem dos do MatLivre."
+      }
+    },
+    "partialcorri": {
+      "summary": {
+        "en": "Partial correlation of each response variable with each predictor, removing the linear effect of the other predictors (and of optional control variables).",
+        "pt": "Correlação parcial de cada variável resposta com cada preditor, removendo o efeito linear dos demais preditores (e de variáveis de controle opcionais)."
+      },
+      "syntax": [
+        {
+          "code": "rho = partialcorri(y, x)",
+          "en": "Correlates each column of `y` with each column of `x`, controlling for the other columns of `x`.",
+          "pt": "Correlaciona cada coluna de `y` com cada coluna de `x`, controlando pelas outras colunas de `x`."
+        },
+        {
+          "code": "[rho, p] = partialcorri(y, x, z)",
+          "en": "Also controls for the columns of `z` and returns p-values.",
+          "pt": "Controla também pelas colunas de `z` e retorna valores-p."
+        },
+        {
+          "code": "[___] = partialcorri(___, 'Type', t, 'Tail', tl)",
+          "en": "Chooses the correlation type (`'Pearson'`, `'Spearman'`, `'Kendall'`) and the alternative (`'both'`, `'right'`, `'left'`).",
+          "pt": "Escolhe o tipo de correlação (`'Pearson'`, `'Spearman'`, `'Kendall'`) e a alternativa (`'both'`, `'right'`, `'left'`)."
+        }
+      ],
+      "inputs": [
+        {
+          "name": "y",
+          "en": "`n`-by-`m` matrix of responses.",
+          "pt": "Matriz `n` por `m` de respostas."
+        },
+        {
+          "name": "x",
+          "en": "`n`-by-`k` matrix of predictors.",
+          "pt": "Matriz `n` por `k` de preditores."
+        },
+        {
+          "name": "z",
+          "en": "Optional `n`-by-`q` matrix of variables to control for in addition.",
+          "pt": "Matriz opcional `n` por `q` de variáveis a controlar além das demais."
+        },
+        {
+          "name": "'Type'",
+          "en": "Correlation type. Default `'Pearson'`.",
+          "pt": "Tipo de correlação. O padrão é `'Pearson'`."
+        },
+        {
+          "name": "'Tail'",
+          "en": "Alternative hypothesis for the p-values. Default `'both'`.",
+          "pt": "Hipótese alternativa para os valores-p. O padrão é `'both'`."
+        }
+      ],
+      "outputs": [
+        {
+          "name": "rho",
+          "en": "`m`-by-`k` matrix; entry `(i,j)` is the partial correlation of `y(:,i)` with `x(:,j)`.",
+          "pt": "Matriz `m` por `k`; a entrada `(i,j)` é a correlação parcial de `y(:,i)` com `x(:,j)`."
+        },
+        {
+          "name": "p",
+          "en": "`m`-by-`k` matrix of p-values for the hypothesis of no partial correlation.",
+          "pt": "Matriz `m` por `k` de valores-p para a hipótese de ausência de correlação parcial."
+        }
+      ],
+      "description": {
+        "en": "A plain correlation can be inflated when predictors move together. For each predictor, `partialcorri` removes the part of the response and of that predictor explained by the other predictors, and correlates what is left. Unlike `partialcorr`, the other predictors are controlled for one column at a time, so you get a full matrix in one call.\n\nUse `Type` `'Spearman'` or `'Kendall'` for rank-based versions. Fully collinear predictors give unreliable values and a warning.",
+        "pt": "Uma correlação simples pode ser inflada quando os preditores variam juntos. Para cada preditor, `partialcorri` remove a parte da resposta e desse preditor explicada pelos demais preditores, e correlaciona o que sobra. Diferente de `partialcorr`, os demais preditores são controlados coluna a coluna, então você obtém uma matriz completa em uma chamada.\n\nUse `Type` `'Spearman'` ou `'Kendall'` para versões baseadas em postos. Preditores totalmente colineares dão valores pouco confiáveis e um aviso."
+      },
+      "examples": [
+        {
+          "title": {
+            "en": "Two responses, three predictors",
+            "pt": "Duas respostas e três preditores"
+          },
+          "code": "t = (1:30)';\nX = [sin(t) cos(2*t) t/10];\nY = [X(:,1) + 0.5*X(:,3) + 0.2*sin(5*t), X(:,2) - X(:,3) + 0.3*cos(7*t)];\n[r, p] = partialcorri(Y, X);\ndisp(size(r))\ndisp(round(r * 1000) / 1000)",
+          "silent": false
+        },
+        {
+          "title": {
+            "en": "Rank-based version",
+            "pt": "Versão baseada em postos"
+          },
+          "code": "t = (1:30)';\nX = [sin(t) cos(2*t) t/10];\ny = X(:,1) + 0.5*X(:,3) + 0.2*sin(5*t);\nr = partialcorri(y, X, 'Type', 'Spearman');\ndisp(round(r * 1000) / 1000)",
+          "silent": false
+        }
+      ],
+      "see": [
+        "partialcorr",
+        "corr",
+        "corrcoef",
+        "regress"
+      ],
+      "notes": {
+        "en": "With collinear predictors the text of the rank-deficiency warning is not the same as in MATLAB. With as many observations as predictors the residuals are only rounding noise, and the results differ between MATLAB and MatLivre.",
+        "pt": "Com preditores colineares o texto do aviso de posto deficiente não é igual ao do MATLAB. Com tantas observações quanto preditores os resíduos são apenas ruído de arredondamento, e os resultados diferem entre o MATLAB e o MatLivre."
+      }
+    },
+    "regstats": {
+      "summary": {
+        "en": "Fits a linear regression and returns the statistics you ask for (coefficients, R-squared, leverage, Cook's distance and more) in one structure.",
+        "pt": "Ajusta uma regressão linear e retorna as estatísticas pedidas (coeficientes, R ao quadrado, alavancagem, distância de Cook e outras) em uma estrutura."
+      },
+      "syntax": [
+        {
+          "code": "stats = regstats(y, x)",
+          "en": "Fits a linear model with intercept and returns all the statistics.",
+          "pt": "Ajusta um modelo linear com intercepto e retorna todas as estatísticas."
+        },
+        {
+          "code": "stats = regstats(y, x, model)",
+          "en": "Chooses the model: `'linear'`, `'interaction'`, `'quadratic'`, `'purequadratic'` or a terms matrix.",
+          "pt": "Escolhe o modelo: `'linear'`, `'interaction'`, `'quadratic'`, `'purequadratic'` ou uma matriz de termos."
+        },
+        {
+          "code": "stats = regstats(y, x, model, whichstats)",
+          "en": "Computes only the named statistics, given as a name or a cell array of names.",
+          "pt": "Calcula apenas as estatísticas nomeadas, dadas como um nome ou um vetor de células de nomes."
+        }
+      ],
+      "inputs": [
+        {
+          "name": "y",
+          "en": "Response vector with `n` observations.",
+          "pt": "Vetor de resposta com `n` observações."
+        },
+        {
+          "name": "x",
+          "en": "`n`-by-`p` matrix of predictors, without a column of ones.",
+          "pt": "Matriz `n` por `p` de preditores, sem coluna de uns."
+        },
+        {
+          "name": "model",
+          "en": "Model type. Default `'linear'`.",
+          "pt": "Tipo de modelo. O padrão é `'linear'`."
+        },
+        {
+          "name": "whichstats",
+          "en": "Statistics to compute, for example `'beta'`, `'rsquare'`, `'mse'`, `'tstat'`, `'leverage'`, `'cookd'`, `'dffits'`. Default is all of them.",
+          "pt": "Estatísticas a calcular, por exemplo `'beta'`, `'rsquare'`, `'mse'`, `'tstat'`, `'leverage'`, `'cookd'`, `'dffits'`. O padrão é todas."
+        }
+      ],
+      "outputs": [
+        {
+          "name": "stats",
+          "en": "Structure with one field per requested statistic. `stats.beta` holds the coefficients (intercept first), `stats.rsquare` the coefficient of determination, `stats.tstat` a structure with `beta`, `se`, `t`, `pval` and `dfe`, and so on.",
+          "pt": "Estrutura com um campo por estatística pedida. `stats.beta` guarda os coeficientes (intercepto primeiro), `stats.rsquare` o coeficiente de determinação, `stats.tstat` uma estrutura com `beta`, `se`, `t`, `pval` e `dfe`, e assim por diante."
+        }
+      ],
+      "description": {
+        "en": "`regstats` is a convenient way to get many regression diagnostics at once. Ask for a few statistics with `whichstats` when you do not need everything: the full set includes the hat matrix and per-observation influence measures, which are large for big data.\n\nObservations with a `NaN` in `y` or `x` are left out of the fit. For a richer interface, with a model object and formulas, see `fitlm`.",
+        "pt": "`regstats` é uma forma prática de obter muitos diagnósticos de regressão de uma vez. Peça só algumas estatísticas com `whichstats` quando não precisar de tudo: o conjunto completo inclui a matriz chapéu e medidas de influência por observação, que são grandes com muitos dados.\n\nObservações com `NaN` em `y` ou `x` ficam fora do ajuste. Para uma interface mais completa, com objeto de modelo e fórmulas, veja `fitlm`."
+      },
+      "examples": [
+        {
+          "title": {
+            "en": "Coefficients, R-squared and t statistics",
+            "pt": "Coeficientes, R ao quadrado e estatísticas t"
+          },
+          "code": "t = (1:30)';\nX = [sin(t) cos(2*t) t/10];\ny = 1 + 2*X(:,1) - X(:,2) + 0.5*X(:,3) + 0.3*sin(3*t);\ns = regstats(y, X, 'linear', {'beta', 'rsquare', 'mse', 'tstat'});\ndisp(round(s.beta' * 10000) / 10000)\nfprintf('R2=%.4f  MSE=%.4f\\n', s.rsquare, s.mse);\ndisp(round(s.tstat.t' * 100) / 100)",
+          "silent": false
+        },
+        {
+          "title": {
+            "en": "Leverage values sum to the number of coefficients",
+            "pt": "Os valores de alavancagem somam o número de coeficientes"
+          },
+          "code": "t = (1:30)';\nX = [sin(t) cos(2*t) t/10];\ny = 1 + 2*X(:,1) - X(:,2) + 0.5*X(:,3) + 0.3*sin(3*t);\ns = regstats(y, X, 'linear', {'leverage', 'cookd'});\ndisp(size(s.leverage))\nfprintf('%.4f\\n', sum(s.leverage));",
+          "silent": false
+        }
+      ],
+      "see": [
+        "regress",
+        "fitlm",
+        "stepwisefit",
+        "robustfit",
+        "x2fx"
+      ],
+      "notes": {
+        "en": "With single precision input, MATLAB mixes single and double arithmetic in the fit, so the classes of the outputs differ from MatLivre's.",
+        "pt": "Com entrada em precisão simples, o MATLAB mistura aritmética simples e dupla no ajuste, então as classes das saídas diferem das do MatLivre."
+      }
+    },
+    "stepwisefit": {
+      "summary": {
+        "en": "Stepwise linear regression: adds and removes predictors one at a time according to p-value thresholds, and returns the final model.",
+        "pt": "Regressão linear stepwise: adiciona e remove preditores um a um segundo limites de valor-p e retorna o modelo final."
+      },
+      "syntax": [
+        {
+          "code": "b = stepwisefit(x, y)",
+          "en": "Selects predictors starting from an empty model and prints the steps.",
+          "pt": "Seleciona preditores a partir de um modelo vazio e imprime os passos."
+        },
+        {
+          "code": "[b, se, pval, inmodel, stats, nextstep, history] = stepwisefit(x, y)",
+          "en": "Returns the coefficients, their errors and p-values, the selection and diagnostics.",
+          "pt": "Retorna os coeficientes, seus erros e valores-p, a seleção e diagnósticos."
+        },
+        {
+          "code": "[___] = stepwisefit(x, y, 'penter', pe, 'premove', pr, 'display', 'off')",
+          "en": "Sets the entry and removal thresholds and silences the printout.",
+          "pt": "Define os limites de entrada e remoção e silencia a impressão."
+        },
+        {
+          "code": "[___] = stepwisefit(x, y, 'inmodel', in)",
+          "en": "Starts from the given set of predictors.",
+          "pt": "Começa pelo conjunto de preditores dado."
+        }
+      ],
+      "inputs": [
+        {
+          "name": "x",
+          "en": "`n`-by-`p` matrix of candidate predictors.",
+          "pt": "Matriz `n` por `p` de preditores candidatos."
+        },
+        {
+          "name": "y",
+          "en": "Response vector with `n` observations.",
+          "pt": "Vetor de resposta com `n` observações."
+        },
+        {
+          "name": "'penter'",
+          "en": "A predictor enters if its p-value is below this value. Default 0.05.",
+          "pt": "Um preditor entra se seu valor-p for menor que este valor. O padrão é 0.05."
+        },
+        {
+          "name": "'premove'",
+          "en": "A predictor in the model is removed if its p-value is above this value. Default 0.10.",
+          "pt": "Um preditor no modelo é removido se seu valor-p for maior que este valor. O padrão é 0.10."
+        },
+        {
+          "name": "'inmodel'",
+          "en": "Logical vector or indices of the predictors in the starting model. Default none.",
+          "pt": "Vetor lógico ou índices dos preditores do modelo inicial. O padrão é nenhum."
+        },
+        {
+          "name": "'display'",
+          "en": "`'on'` (default) prints the steps and the final table, `'off'` does not.",
+          "pt": "`'on'` (padrão) imprime os passos e a tabela final, `'off'` não imprime."
+        }
+      ],
+      "outputs": [
+        {
+          "name": "b",
+          "en": "Coefficient for each of the `p` predictors; for those not in the model it is the value they would have if added.",
+          "pt": "Coeficiente de cada um dos `p` preditores; para os que não estão no modelo é o valor que teriam se fossem adicionados."
+        },
+        {
+          "name": "se",
+          "en": "Standard errors of `b`.",
+          "pt": "Erros padrão de `b`."
+        },
+        {
+          "name": "pval",
+          "en": "p-values of `b`; for predictors outside the model, the p-value for adding them.",
+          "pt": "Valores-p de `b`; para preditores fora do modelo, o valor-p de adicioná-los."
+        },
+        {
+          "name": "inmodel",
+          "en": "Logical vector, true for the predictors in the final model.",
+          "pt": "Vetor lógico, verdadeiro para os preditores do modelo final."
+        },
+        {
+          "name": "stats",
+          "en": "Structure with fit statistics (`dfe`, `SStotal`, `SSresid`, `fstat`, `pval`, `rmse` and others).",
+          "pt": "Estrutura com estatísticas do ajuste (`dfe`, `SStotal`, `SSresid`, `fstat`, `pval`, `rmse` e outras)."
+        },
+        {
+          "name": "nextstep",
+          "en": "Index of the next predictor to add or remove, or 0 when the process has finished.",
+          "pt": "Índice do próximo preditor a adicionar ou remover, ou 0 quando o processo terminou."
+        },
+        {
+          "name": "history",
+          "en": "Structure with the model after each step (`in`, `B`, `rmse`, `df0`).",
+          "pt": "Estrutura com o modelo após cada passo (`in`, `B`, `rmse`, `df0`)."
+        }
+      ],
+      "description": {
+        "en": "At each step `stepwisefit` adds the outside predictor with the smallest p-value if it is below `penter`, or removes the inside predictor with the largest p-value if it is above `premove`. It stops when neither move is possible. The intercept is always included.\n\nStepwise selection is a heuristic: the p-values are not corrected for the many tests made, so treat the chosen model as a suggestion and validate it on data not used in the selection.",
+        "pt": "A cada passo `stepwisefit` adiciona o preditor de fora com menor valor-p se ele estiver abaixo de `penter`, ou remove o preditor de dentro com maior valor-p se ele estiver acima de `premove`. Para quando nenhum dos dois movimentos é possível. O intercepto sempre é incluído.\n\nA seleção stepwise é uma heurística: os valores-p não são corrigidos pelos muitos testes realizados, então trate o modelo escolhido como uma sugestão e valide-o em dados não usados na seleção."
+      },
+      "examples": [
+        {
+          "title": {
+            "en": "Selecting from four candidates, one of them nearly redundant",
+            "pt": "Selecionando entre quatro candidatos, um deles quase redundante"
+          },
+          "code": "t = (1:30)';\nX = [sin(t) cos(2*t) t/10 sin(t)+cos(2*t)+0.01*sin(11*t)];\ny = 1 + 2*X(:,1) - X(:,2) + 0.3*sin(3*t);\n[b, se, pval, inmodel] = stepwisefit(X, y, 'display', 'off');\ndisp(inmodel)\ndisp(round(b' * 1000) / 1000)",
+          "silent": false
+        },
+        {
+          "title": {
+            "en": "Stricter thresholds and the step history",
+            "pt": "Limites mais rígidos e o histórico dos passos"
+          },
+          "code": "t = (1:30)';\nX = [sin(t) cos(2*t) t/10 sin(t)+cos(2*t)+0.01*sin(11*t)];\ny = 1 + 2*X(:,1) - X(:,2) + 0.3*sin(3*t);\n[~, ~, ~, in, ~, ~, h] = stepwisefit(X, y, 'display', 'off', 'penter', 0.01, 'premove', 0.05);\ndisp(in)\ndisp(h.in)",
+          "silent": false
+        }
+      ],
+      "see": [
+        "regress",
+        "regstats",
+        "fitlm",
+        "stepwiselm",
+        "lasso"
+      ],
+      "notes": {
+        "en": "With as many observations as terms the F statistic is `-Inf` here (a negative sum of squares at rounding level), where MATLAB gives `NaN`. With single precision input the statistics differ from MATLAB at about 1e-6.",
+        "pt": "Com tantas observações quanto termos, a estatística F vale `-Inf` aqui (uma soma de quadrados negativa em nível de arredondamento), enquanto o MATLAB dá `NaN`. Com entrada em precisão simples as estatísticas diferem do MATLAB em cerca de 1e-6."
+      }
+    },
+    "plsregress": {
+      "summary": {
+        "en": "Partial least squares regression: models responses from correlated predictors with a few latent components, and returns loadings, scores and coefficients.",
+        "pt": "Regressão por mínimos quadrados parciais: modela respostas a partir de preditores correlacionados com poucos componentes latentes, e retorna cargas e coeficientes."
+      },
+      "syntax": [
+        {
+          "code": "[XL, YL] = plsregress(X, Y, ncomp)",
+          "en": "Fits `ncomp` components and returns the predictor and response loadings.",
+          "pt": "Ajusta `ncomp` componentes e retorna as cargas dos preditores e das respostas."
+        },
+        {
+          "code": "[XL, YL, XS, YS, beta, PCTVAR, MSE, stats] = plsregress(X, Y, ncomp)",
+          "en": "Returns all the results of the fit.",
+          "pt": "Retorna todos os resultados do ajuste."
+        },
+        {
+          "code": "[___] = plsregress(X, Y, ncomp, 'Intercept', tf)",
+          "en": "Fits without an intercept when `tf` is false.",
+          "pt": "Ajusta sem intercepto quando `tf` é falso."
+        }
+      ],
+      "inputs": [
+        {
+          "name": "X",
+          "en": "`n`-by-`p` matrix of predictors.",
+          "pt": "Matriz `n` por `p` de preditores."
+        },
+        {
+          "name": "Y",
+          "en": "`n`-by-`m` matrix (or vector) of responses.",
+          "pt": "Matriz `n` por `m` (ou vetor) de respostas."
+        },
+        {
+          "name": "ncomp",
+          "en": "Number of PLS components, at most `p`. Default `min(n-1, p)`.",
+          "pt": "Número de componentes PLS, no máximo `p`. O padrão é `min(n-1, p)`."
+        },
+        {
+          "name": "'Intercept'",
+          "en": "Include an intercept (default true).",
+          "pt": "Incluir um intercepto (padrão verdadeiro)."
+        }
+      ],
+      "outputs": [
+        {
+          "name": "XL",
+          "en": "`p`-by-`ncomp` loadings of the predictors.",
+          "pt": "Cargas dos preditores, `p` por `ncomp`."
+        },
+        {
+          "name": "YL",
+          "en": "`m`-by-`ncomp` loadings of the responses.",
+          "pt": "Cargas das respostas, `m` por `ncomp`."
+        },
+        {
+          "name": "XS",
+          "en": "`n`-by-`ncomp` scores of the predictors.",
+          "pt": "Escores dos preditores, `n` por `ncomp`."
+        },
+        {
+          "name": "YS",
+          "en": "`n`-by-`ncomp` scores of the responses.",
+          "pt": "Escores das respostas, `n` por `ncomp`."
+        },
+        {
+          "name": "beta",
+          "en": "`(p+1)`-by-`m` coefficients; the first row is the intercept, so `yfit = [ones(n,1) X] * beta`.",
+          "pt": "Coeficientes `(p+1)` por `m`; a primeira linha é o intercepto, de modo que `yfit = [ones(n,1) X] * beta`."
+        },
+        {
+          "name": "PCTVAR",
+          "en": "`2`-by-`ncomp` fraction of the variance explained by each component: first row for `X`, second row for `Y`.",
+          "pt": "Fração da variância explicada por cada componente, `2` por `ncomp`: primeira linha para `X`, segunda para `Y`."
+        },
+        {
+          "name": "MSE",
+          "en": "`2`-by-`(ncomp+1)` mean squared error with 0 to `ncomp` components: first row for `X`, second row for `Y`.",
+          "pt": "Erro quadrático médio com 0 a `ncomp` componentes, `2` por `(ncomp+1)`: primeira linha para `X`, segunda para `Y`."
+        },
+        {
+          "name": "stats",
+          "en": "Structure with the weights `W`, the Hotelling `T2` statistics and the residuals `Xresiduals` and `Yresiduals`.",
+          "pt": "Estrutura com os pesos `W`, as estatísticas `T2` de Hotelling e os resíduos `Xresiduals` e `Yresiduals`."
+        }
+      ],
+      "description": {
+        "en": "PLS looks for directions in the predictor space that also explain the responses. It works when there are many predictors, or when they are strongly correlated, where ordinary least squares is unstable. `PCTVAR` helps you choose `ncomp`: look for the point where adding a component stops explaining much more of `Y`.\n\nCentering is handled internally; predict new data with `[ones(size(Xnew,1),1) Xnew] * beta`.",
+        "pt": "O PLS procura direções no espaço dos preditores que também expliquem as respostas. Funciona quando há muitos preditores, ou quando eles são muito correlacionados, situação em que os mínimos quadrados ordinários ficam instáveis. `PCTVAR` ajuda a escolher `ncomp`: procure o ponto em que adicionar um componente deixa de explicar muito mais de `Y`.\n\nA centralização é feita internamente; preveja novos dados com `[ones(size(Xnew,1),1) Xnew] * beta`."
+      },
+      "examples": [
+        {
+          "title": {
+            "en": "Two components for two responses",
+            "pt": "Dois componentes para duas respostas"
+          },
+          "code": "t = (1:30)';\nX = [sin(t) cos(2*t) t/10 sin(3*t).*cos(t) (t/10).^2];\nY = [1+2*X(:,1)-X(:,2)+0.3*sin(3*t) X(:,3)-0.5*X(:,4)+0.2*cos(5*t)];\n[XL, YL, XS, YS, beta, PCTVAR] = plsregress(X, Y, 2);\ndisp(size(XL))\ndisp(size(beta))\ndisp(round(PCTVAR * 10000) / 10000)",
+          "silent": false
+        },
+        {
+          "title": {
+            "en": "Predicting with the coefficients",
+            "pt": "Prevendo com os coeficientes"
+          },
+          "code": "t = (1:30)';\nX = [sin(t) cos(2*t) t/10 sin(3*t).*cos(t) (t/10).^2];\nY = [1+2*X(:,1)-X(:,2)+0.3*sin(3*t) X(:,3)-0.5*X(:,4)+0.2*cos(5*t)];\n[~, ~, ~, ~, beta] = plsregress(X, Y, 2);\nyfit = [ones(30,1) X] * beta;\nfprintf('%.3f %.3f\\n', sum((Y - yfit).^2));",
+          "silent": false
+        }
+      ],
+      "see": [
+        "pca",
+        "regress",
+        "lasso",
+        "ridge",
+        "fitlm"
+      ],
+      "notes": {
+        "en": "The signs of the loadings, scores and weights follow the singular vectors of `svd`, whose sign convention can differ from MATLAB's, so they may be flipped; the fitted values, `beta`, `PCTVAR` and `MSE` do not depend on the sign. The `'cv'` option (cross-validated `MSE`) is not implemented and raises an error. With single precision input the results differ from MATLAB at about 1e-6.",
+        "pt": "Os sinais das cargas, escores e pesos seguem os vetores singulares de `svd`, cuja convenção de sinal pode diferir da do MATLAB, então podem aparecer invertidos; os valores ajustados, `beta`, `PCTVAR` e `MSE` não dependem do sinal. A opção `'cv'` (`MSE` com validação cruzada) não está implementada e gera um erro. Com entrada em precisão simples os resultados diferem do MATLAB em cerca de 1e-6."
+      }
+    },
+    "hmmtrain": {
+      "summary": {
+        "en": "Estimates the transition and emission probabilities of a hidden Markov model from observed sequences, starting from initial guesses (Baum-Welch or Viterbi training).",
+        "pt": "Estima as probabilidades de transição e de emissão de um modelo oculto de Markov a partir de sequências observadas e de chutes iniciais (Baum-Welch ou Viterbi)."
+      },
+      "syntax": [
+        {
+          "code": "[ESTTR, ESTEMIT] = hmmtrain(seq, TRGUESS, EMITGUESS)",
+          "en": "Trains the model on one sequence, or on a cell array of sequences.",
+          "pt": "Treina o modelo em uma sequência, ou em um vetor de células de sequências."
+        },
+        {
+          "code": "[ESTTR, ESTEMIT, logliks] = hmmtrain(___)",
+          "en": "Also returns the log likelihood after each iteration.",
+          "pt": "Retorna também a log-verossimilhança após cada iteração."
+        },
+        {
+          "code": "[___] = hmmtrain(seq, TRGUESS, EMITGUESS, 'Algorithm', a, 'Tolerance', tol, 'Maxiterations', k)",
+          "en": "Chooses the algorithm (`'BaumWelch'` or `'Viterbi'`), the convergence tolerance and the iteration limit.",
+          "pt": "Escolhe o algoritmo (`'BaumWelch'` ou `'Viterbi'`), a tolerância de convergência e o limite de iterações."
+        }
+      ],
+      "inputs": [
+        {
+          "name": "seq",
+          "en": "Row vector of observed symbols (integers `1` to the number of symbols), or a cell array of such vectors.",
+          "pt": "Vetor linha de símbolos observados (inteiros de `1` até o número de símbolos), ou um vetor de células com esses vetores."
+        },
+        {
+          "name": "TRGUESS",
+          "en": "`m`-by-`m` initial transition matrix; rows sum to 1.",
+          "pt": "Matriz de transição inicial `m` por `m`; as linhas somam 1."
+        },
+        {
+          "name": "EMITGUESS",
+          "en": "`m`-by-`s` initial emission matrix; rows sum to 1.",
+          "pt": "Matriz de emissão inicial `m` por `s`; as linhas somam 1."
+        },
+        {
+          "name": "'Algorithm'",
+          "en": "`'BaumWelch'` (default) or `'Viterbi'`.",
+          "pt": "`'BaumWelch'` (padrão) ou `'Viterbi'`."
+        },
+        {
+          "name": "'Tolerance'",
+          "en": "Convergence tolerance.",
+          "pt": "Tolerância de convergência."
+        },
+        {
+          "name": "'Maxiterations'",
+          "en": "Maximum number of iterations.",
+          "pt": "Número máximo de iterações."
+        }
+      ],
+      "outputs": [
+        {
+          "name": "ESTTR",
+          "en": "Estimated `m`-by-`m` transition matrix.",
+          "pt": "Matriz de transição estimada, `m` por `m`."
+        },
+        {
+          "name": "ESTEMIT",
+          "en": "Estimated `m`-by-`s` emission matrix.",
+          "pt": "Matriz de emissão estimada, `m` por `s`."
+        },
+        {
+          "name": "logliks",
+          "en": "Row vector with the log likelihood of the data at each iteration; it is non-decreasing for Baum-Welch.",
+          "pt": "Vetor linha com a log-verossimilhança dos dados a cada iteração; não decresce no Baum-Welch."
+        }
+      ],
+      "description": {
+        "en": "A hidden Markov model has `m` hidden states that you never see, and each state emits one of `s` symbols. `hmmtrain` improves your guesses of the transition and emission probabilities until the likelihood of the observed sequences stops growing by more than `Tolerance`.\n\nThe result depends on the initial guesses, because the likelihood has several local maxima. Try different starting matrices, and avoid guesses with exact zeros, since a zero probability stays zero.",
+        "pt": "Um modelo oculto de Markov tem `m` estados ocultos que você nunca observa, e cada estado emite um entre `s` símbolos. `hmmtrain` melhora seus chutes das probabilidades de transição e de emissão até que a verossimilhança das sequências observadas pare de crescer mais que `Tolerance`.\n\nO resultado depende dos chutes iniciais, pois a verossimilhança tem vários máximos locais. Experimente matrizes iniciais diferentes e evite chutes com zeros exatos, pois uma probabilidade zero continua zero."
+      },
+      "examples": [
+        {
+          "title": {
+            "en": "Training a two-state model on a sequence of three symbols",
+            "pt": "Treinando um modelo de dois estados em uma sequência de três símbolos"
+          },
+          "code": "seq = mod(floor(3*abs(sin((1:60)*0.37)+0.3*cos((1:60)*1.3))),3)+1;\nTG = [0.8 0.2; 0.3 0.7];\nEG = [0.6 0.3 0.1; 0.2 0.3 0.5];\n[tr, em, ll] = hmmtrain(seq, TG, EG);\ndisp(sum(tr, 2)')\ndisp(sum(em, 2)')\ndisp(all(diff(ll) >= -1e-9))",
+          "silent": false
+        },
+        {
+          "title": {
+            "en": "Viterbi training on two sequences",
+            "pt": "Treino de Viterbi em duas sequências"
+          },
+          "code": "seq = mod(floor(3*abs(sin((1:60)*0.37)+0.3*cos((1:60)*1.3))),3)+1;\nTG = [0.8 0.2; 0.3 0.7];\nEG = [0.6 0.3 0.1; 0.2 0.3 0.5];\n[tr, em] = hmmtrain({seq(1:30), seq(31:60)}, TG, EG, 'Algorithm', 'Viterbi', 'Maxiterations', 20);\ndisp(size(tr))\ndisp(size(em))\ndisp(sum(tr, 2)')",
+          "silent": false
+        }
+      ],
+      "see": [
+        "hmmdecode",
+        "hmmestimate",
+        "hmmgenerate",
+        "hmmviterbi"
+      ]
+    },
+    "bootstrp": {
+      "summary": {
+        "en": "Bootstrap resampling: draws samples with replacement from your data and applies a function to each, giving the distribution of a statistic.",
+        "pt": "Reamostragem bootstrap: sorteia amostras com reposição dos seus dados e aplica uma função a cada uma, dando a distribuição de uma estatística."
+      },
+      "syntax": [
+        {
+          "code": "bootstat = bootstrp(nboot, bootfun, d)",
+          "en": "Applies `bootfun` to `nboot` resamples of the rows of `d`.",
+          "pt": "Aplica `bootfun` a `nboot` reamostras das linhas de `d`."
+        },
+        {
+          "code": "[bootstat, bootsam] = bootstrp(nboot, bootfun, d)",
+          "en": "Also returns the indices of the rows drawn in each resample.",
+          "pt": "Retorna também os índices das linhas sorteadas em cada reamostra."
+        },
+        {
+          "code": "bootstat = bootstrp(nboot, bootfun, d1, d2, ...)",
+          "en": "Resamples several data arrays with the same row indices.",
+          "pt": "Reamostra vários arrays de dados com os mesmos índices de linhas."
+        }
+      ],
+      "inputs": [
+        {
+          "name": "nboot",
+          "en": "Number of bootstrap resamples.",
+          "pt": "Número de reamostras bootstrap."
+        },
+        {
+          "name": "bootfun",
+          "en": "Function handle (or name) applied to each resample; it may return a vector.",
+          "pt": "Identificador de função (ou nome) aplicado a cada reamostra; pode retornar um vetor."
+        },
+        {
+          "name": "d",
+          "en": "Data: a vector or a matrix whose rows are observations. Several data arrays with the same number of rows are allowed.",
+          "pt": "Dados: um vetor ou uma matriz cujas linhas são observações. Vários arrays de dados com o mesmo número de linhas são aceitos."
+        }
+      ],
+      "outputs": [
+        {
+          "name": "bootstat",
+          "en": "`nboot`-by-`k` matrix; each row is the output of `bootfun` on one resample.",
+          "pt": "Matriz `nboot` por `k`; cada linha é a saída de `bootfun` em uma reamostra."
+        },
+        {
+          "name": "bootsam",
+          "en": "`n`-by-`nboot` matrix of row indices; column `j` lists the rows used in resample `j`.",
+          "pt": "Matriz `n` por `nboot` de índices de linhas; a coluna `j` lista as linhas usadas na reamostra `j`."
+        }
+      ],
+      "description": {
+        "en": "The bootstrap approximates the sampling distribution of a statistic by recomputing it on many resamples of the data. The spread of `bootstat` estimates the standard error of the statistic, and its percentiles give an approximate confidence interval (see `bootci` for ready-made intervals).\n\nThe values depend on the random stream, so two runs differ unless you reset the generator with `rng`.",
+        "pt": "O bootstrap aproxima a distribuição amostral de uma estatística recalculando-a em muitas reamostras dos dados. A dispersão de `bootstat` estima o erro padrão da estatística, e seus percentis dão um intervalo de confiança aproximado (veja `bootci` para intervalos prontos).\n\nOs valores dependem do fluxo aleatório, então duas execuções diferem a menos que você reinicie o gerador com `rng`."
+      },
+      "examples": [
+        {
+          "title": {
+            "en": "Bootstrap distribution of a mean",
+            "pt": "Distribuição bootstrap de uma média"
+          },
+          "code": "d = (1:10)';\n[b, s] = bootstrp(200, @mean, d);\ndisp(size(b))\ndisp(size(s))\ndisp(min(b) >= 1 && max(b) <= 10)",
+          "silent": false
+        },
+        {
+          "title": {
+            "en": "A statistic with two outputs, and two data arrays",
+            "pt": "Uma estatística com duas saídas e dois arrays de dados"
+          },
+          "code": "d = (1:10)';\nb = bootstrp(50, @(v) [mean(v) median(v)], d);\ndisp(size(b))\nc = bootstrp(30, @(a, e) corr(a, e), d, d.^2);\ndisp(size(c))\ndisp(min(c) > 0.9)",
+          "silent": false
+        }
+      ],
+      "see": [
+        "bootci",
+        "randsample",
+        "datasample",
+        "jackknife",
+        "ksdensity"
+      ],
+      "notes": {
+        "en": "Random numbers come from MatLivre's own generator, so the resampled values are not the same as the ones MATLAB gives for the same seed; only properties such as sizes and ranges agree. The `'Weights'` option is not implemented and raises an error.",
+        "pt": "Os números aleatórios vêm do gerador próprio do MatLivre, então os valores reamostrados não coincidem com os do MATLAB para a mesma semente; apenas propriedades como tamanhos e intervalos coincidem. A opção `'Weights'` não está implementada e gera um erro."
+      }
+    },
+    "candgen": {
+      "summary": {
+        "en": "Generates the candidate points of a factorial grid on [-1, 1] for a given number of factors and model, as input to `candexch` and `cordexch`.",
+        "pt": "Gera os pontos candidatos de uma grade fatorial em [-1, 1] para um número de fatores e um modelo, como entrada de `candexch` e `cordexch`."
+      },
+      "syntax": [
+        {
+          "code": "x = candgen(nfactors)",
+          "en": "Candidate points for a linear model.",
+          "pt": "Pontos candidatos para um modelo linear."
+        },
+        {
+          "code": "x = candgen(nfactors, model)",
+          "en": "Candidate points for `'linear'`, `'interaction'`, `'quadratic'`, `'purequadratic'` or a terms matrix.",
+          "pt": "Pontos candidatos para `'linear'`, `'interaction'`, `'quadratic'`, `'purequadratic'` ou uma matriz de termos."
+        },
+        {
+          "code": "[x, fx] = candgen(nfactors, model)",
+          "en": "Also returns the model matrix evaluated at the candidates.",
+          "pt": "Retorna também a matriz do modelo avaliada nos candidatos."
+        }
+      ],
+      "inputs": [
+        {
+          "name": "nfactors",
+          "en": "Number of factors (columns of the design).",
+          "pt": "Número de fatores (colunas do delineamento)."
+        },
+        {
+          "name": "model",
+          "en": "Model type. Default `'linear'`.",
+          "pt": "Tipo de modelo. O padrão é `'linear'`."
+        }
+      ],
+      "outputs": [
+        {
+          "name": "x",
+          "en": "Matrix of candidate points with one column per factor. Factors have two levels (-1 and 1) for the linear and interaction models and three levels (-1, 0 and 1) when a squared term is in the model.",
+          "pt": "Matriz de pontos candidatos com uma coluna por fator. Os fatores têm dois níveis (-1 e 1) nos modelos linear e com interação e três níveis (-1, 0 e 1) quando há um termo ao quadrado no modelo."
+        },
+        {
+          "name": "fx",
+          "en": "Model matrix: the terms of the model evaluated at each row of `x`, with a leading column of ones.",
+          "pt": "Matriz do modelo: os termos do modelo avaliados em cada linha de `x`, com uma primeira coluna de uns."
+        }
+      ],
+      "description": {
+        "en": "`candgen` builds the full factorial grid from which an optimal design is chosen. The number of levels is the smallest that can estimate the terms of the model, so a linear or interaction model uses the corners of the cube and a quadratic model adds the middle level.\n\nThe result is deterministic. Pass it to `candexch` or `cordexch` to pick a subset of rows with a good design criterion.",
+        "pt": "`candgen` constrói a grade fatorial completa da qual um delineamento ótimo é escolhido. O número de níveis é o menor capaz de estimar os termos do modelo, então um modelo linear ou com interação usa os vértices do cubo e um modelo quadrático acrescenta o nível do meio.\n\nO resultado é determinístico. Passe-o para `candexch` ou `cordexch` para escolher um subconjunto de linhas com bom critério de delineamento."
+      },
+      "examples": [
+        {
+          "title": {
+            "en": "Two-level candidates for three factors",
+            "pt": "Candidatos de dois níveis para três fatores"
+          },
+          "code": "x = candgen(3);\ndisp(size(x))\ndisp([min(x(:)) max(x(:))])",
+          "silent": false
+        },
+        {
+          "title": {
+            "en": "Quadratic model for two factors",
+            "pt": "Modelo quadrático para dois fatores"
+          },
+          "code": "[x, fx] = candgen(2, 'quadratic');\ndisp(size(x))\ndisp(size(fx))\ndisp(x(1:3, :))",
+          "silent": false
+        }
+      ],
+      "see": [
+        "candexch",
+        "cordexch",
+        "rowexch",
+        "x2fx",
+        "ff2n"
+      ],
+      "notes": {
+        "en": "With the `'full'` model name the candidate points `x` are returned, but asking for the second output `fx` raises an error.",
+        "pt": "Com o nome de modelo `'full'` os pontos candidatos `x` são retornados, mas pedir a segunda saída `fx` gera um erro."
+      }
+    },
+    "bootci": {
+      "summary": {
+        "en": "Bootstrap confidence interval for a statistic, with several methods (percentile, bias-corrected and accelerated, normal, studentized).",
+        "pt": "Intervalo de confiança bootstrap para uma estatística, com vários métodos (percentil, corrigido por viés e aceleração, normal, studentizado)."
+      },
+      "syntax": [
+        {
+          "code": "ci = bootci(nboot, bootfun, d)",
+          "en": "95% bias-corrected and accelerated interval of `bootfun(d)`.",
+          "pt": "Intervalo de 95% corrigido por viés e aceleração de `bootfun(d)`."
+        },
+        {
+          "code": "ci = bootci(nboot, {bootfun, d1, d2, ...})",
+          "en": "Statistic of several data arrays.",
+          "pt": "Estatística de vários arrays de dados."
+        },
+        {
+          "code": "ci = bootci(nboot, {bootfun, d}, 'type', t, 'alpha', a)",
+          "en": "Chooses the method (`'bca'`, `'per'`, `'cper'`, `'norm'`, `'stud'`) and the level.",
+          "pt": "Escolhe o método (`'bca'`, `'per'`, `'cper'`, `'norm'`, `'stud'`) e o nível."
+        },
+        {
+          "code": "[ci, bootstat] = bootci(___)",
+          "en": "Also returns the bootstrap values of the statistic.",
+          "pt": "Retorna também os valores bootstrap da estatística."
+        }
+      ],
+      "inputs": [
+        {
+          "name": "nboot",
+          "en": "Number of bootstrap resamples.",
+          "pt": "Número de reamostras bootstrap."
+        },
+        {
+          "name": "bootfun",
+          "en": "Function handle that computes the statistic from the data.",
+          "pt": "Identificador de função que calcula a estatística a partir dos dados."
+        },
+        {
+          "name": "d",
+          "en": "Data vector or matrix whose rows are observations.",
+          "pt": "Vetor ou matriz de dados cujas linhas são observações."
+        },
+        {
+          "name": "'type'",
+          "en": "Interval method. Default `'bca'`.",
+          "pt": "Método do intervalo. O padrão é `'bca'`."
+        },
+        {
+          "name": "'alpha'",
+          "en": "Significance level; the interval has confidence `1 - alpha`. Default 0.05.",
+          "pt": "Nível de significância; o intervalo tem confiança `1 - alpha`. O padrão é 0.05."
+        }
+      ],
+      "outputs": [
+        {
+          "name": "ci",
+          "en": "Confidence limits: a 2-by-1 column (lower, upper) for a scalar statistic, or a 2-by-`k` matrix for a vector statistic.",
+          "pt": "Limites de confiança: uma coluna 2 por 1 (inferior, superior) para estatística escalar, ou matriz 2 por `k` para estatística vetorial."
+        },
+        {
+          "name": "bootstat",
+          "en": "`nboot`-by-`k` bootstrap values of the statistic.",
+          "pt": "Valores bootstrap da estatística, `nboot` por `k`."
+        }
+      ],
+      "description": {
+        "en": "`bootci` runs the bootstrap (see `bootstrp`) and converts the resampled statistics into an interval. The percentile method (`'per'`) reads the quantiles directly. `'bca'` and `'cper'` correct for bias, and `'bca'` also for skewness, which usually gives better coverage with moderate samples. `'norm'` uses a normal approximation, and `'stud'` studentizes using a standard error estimated for each resample.\n\nThe interval depends on the random stream, so it varies a little between runs unless you fix the generator with `rng`.",
+        "pt": "`bootci` executa o bootstrap (veja `bootstrp`) e converte as estatísticas reamostradas em um intervalo. O método do percentil (`'per'`) lê os quantis diretamente. `'bca'` e `'cper'` corrigem o viés, e `'bca'` corrige também a assimetria, o que costuma dar melhor cobertura com amostras moderadas. `'norm'` usa uma aproximação normal, e `'stud'` studentiza usando um erro padrão estimado em cada reamostra.\n\nO intervalo depende do fluxo aleatório, então varia um pouco entre execuções a menos que você fixe o gerador com `rng`."
+      },
+      "examples": [
+        {
+          "title": {
+            "en": "Interval for a mean",
+            "pt": "Intervalo para uma média"
+          },
+          "code": "d = (1:20)';\nci = bootci(200, @mean, d);\ndisp(size(ci))\ndisp(ci(1) < 10.5 && ci(2) > 10.5)",
+          "silent": false
+        },
+        {
+          "title": {
+            "en": "Percentile method at 90% confidence",
+            "pt": "Método do percentil com 90% de confiança"
+          },
+          "code": "d = (1:20)';\n[ci, bs] = bootci(200, {@mean, d}, 'type', 'per', 'alpha', 0.1);\ndisp(size(ci))\ndisp(size(bs))\ndisp(ci(1) < ci(2))",
+          "silent": false
+        }
+      ],
+      "see": [
+        "bootstrp",
+        "jackknife",
+        "datasample",
+        "norminv"
+      ],
+      "notes": {
+        "en": "Random numbers come from MatLivre's own generator, so the resampled values are not the same as the ones MATLAB gives for the same seed; only properties such as sizes and ranges agree. The `'Weights'` option is not implemented and raises an error.",
+        "pt": "Os números aleatórios vêm do gerador próprio do MatLivre, então os valores reamostrados não coincidem com os do MATLAB para a mesma semente; apenas propriedades como tamanhos e intervalos coincidem. A opção `'Weights'` não está implementada e gera um erro."
+      }
+    },
+    "lhsdesign": {
+      "summary": {
+        "en": "Latin hypercube sample: n points in p dimensions in [0, 1] where each variable has exactly one point in each of n equal slices.",
+        "pt": "Amostra de hipercubo latino: n pontos em p dimensões em [0, 1], em que cada variável tem exatamente um ponto em cada uma de n fatias iguais."
+      },
+      "syntax": [
+        {
+          "code": "X = lhsdesign(n, p)",
+          "en": "Returns an `n`-by-`p` sample with the points placed randomly inside each slice.",
+          "pt": "Retorna uma amostra `n` por `p` com os pontos colocados aleatoriamente dentro de cada fatia."
+        },
+        {
+          "code": "X = lhsdesign(n, p, 'smooth', 'off')",
+          "en": "Places the points at the middle of each slice instead of randomly inside it.",
+          "pt": "Coloca os pontos no meio de cada fatia em vez de aleatoriamente dentro dela."
+        },
+        {
+          "code": "X = lhsdesign(n, p, 'criterion', c, 'iterations', k)",
+          "en": "Tries `k` random designs and keeps the best by `c`: `'maximin'` (default), `'correlation'` or `'none'`.",
+          "pt": "Tenta `k` delineamentos aleatórios e guarda o melhor segundo `c`: `'maximin'` (padrão), `'correlation'` ou `'none'`."
+        }
+      ],
+      "inputs": [
+        {
+          "name": "n",
+          "en": "Number of points (rows).",
+          "pt": "Número de pontos (linhas)."
+        },
+        {
+          "name": "p",
+          "en": "Number of variables (columns).",
+          "pt": "Número de variáveis (colunas)."
+        },
+        {
+          "name": "'smooth'",
+          "en": "`'on'` (default) jitters each point inside its slice, `'off'` centers it.",
+          "pt": "`'on'` (padrão) sorteia cada ponto dentro da fatia, `'off'` o centraliza."
+        },
+        {
+          "name": "'criterion'",
+          "en": "How to pick among random designs. Default `'maximin'`.",
+          "pt": "Como escolher entre delineamentos aleatórios. O padrão é `'maximin'`."
+        },
+        {
+          "name": "'iterations'",
+          "en": "Number of designs to try.",
+          "pt": "Número de delineamentos a tentar."
+        }
+      ],
+      "outputs": [
+        {
+          "name": "X",
+          "en": "`n`-by-`p` matrix with values in (0, 1). In every column, the `n` values fall one in each interval `[(k-1)/n, k/n]`.",
+          "pt": "Matriz `n` por `p` com valores em (0, 1). Em cada coluna, os `n` valores caem um em cada intervalo `[(k-1)/n, k/n]`."
+        }
+      ],
+      "description": {
+        "en": "Latin hypercube sampling covers each variable evenly even with few points, which makes it a popular way to choose runs of a computer experiment. Pure random sampling can leave gaps and clusters that this design avoids.\n\nMultiply and shift the columns to map them to the real range of each variable, or pass them through an `inv` function (for example `norminv`) to get samples from other distributions.",
+        "pt": "A amostragem por hipercubo latino cobre cada variável de forma uniforme mesmo com poucos pontos, o que a torna uma forma popular de escolher as execuções de um experimento computacional. A amostragem puramente aleatória pode deixar lacunas e aglomerados que este delineamento evita.\n\nMultiplique e desloque as colunas para mapeá-las para a faixa real de cada variável, ou passe-as por uma função `inv` (por exemplo `norminv`) para obter amostras de outras distribuições."
+      },
+      "examples": [
+        {
+          "title": {
+            "en": "Check the one-point-per-slice property",
+            "pt": "Verificando a propriedade de um ponto por fatia"
+          },
+          "code": "X = lhsdesign(10, 3);\ndisp(size(X))\ndisp(min(X(:)) > 0 && max(X(:)) < 1)\nfor j = 1:3\n  s = sort(X(:, j));\n  fprintf('%d ', all(floor(s * 10) == (0:9)'));\nend\nfprintf('\\n');",
+          "silent": false
+        },
+        {
+          "title": {
+            "en": "Points at slice centers",
+            "pt": "Pontos no centro das fatias"
+          },
+          "code": "X = lhsdesign(10, 2, 'smooth', 'off');\ns = sort(X(:, 1));\ndisp(s')",
+          "silent": false
+        }
+      ],
+      "see": [
+        "lhsnorm",
+        "sobolset",
+        "haltonset",
+        "randsample",
+        "rand"
+      ],
+      "notes": {
+        "en": "Random numbers come from MatLivre's own generator, so the resampled values are not the same as the ones MATLAB gives for the same seed; only properties such as sizes and ranges agree. With `'criterion','correlation'` two values that tie in exact arithmetic can be ordered by rounding noise, so one pair of ranks may be swapped relative to MATLAB.",
+        "pt": "Os números aleatórios vêm do gerador próprio do MatLivre, então os valores reamostrados não coincidem com os do MATLAB para a mesma semente; apenas propriedades como tamanhos e intervalos coincidem. Com `'criterion','correlation'`, dois valores empatados em aritmética exata podem ser ordenados pelo ruído de arredondamento, então um par de postos pode aparecer trocado em relação ao MATLAB."
+      }
+    }
+  }
+}
